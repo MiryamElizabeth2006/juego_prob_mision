@@ -16,7 +16,6 @@
     <div class="contenido-pantalla">
       <img src="img/logo-titulo.png" alt="" class="logo-juego" id="logo-juego">
       <h1 class="titulo-juego">MISIÓN PROBABILIDAD</h1>
-      <p class="subtitulo">Aventura de exploración con Michi Money</p>
       <p class="edad-recomendada">Para exploradores de 10 a 14 años</p>
 
       <div id="personajePrincipal" class="zona-imagen personaje-principal">
@@ -156,9 +155,16 @@
           <!-- Camino visual (líneas conectoras siguiendo el sendero real del mapa) -->
           <svg class="camino-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
             <!-- Inicio -> Dado -->
-            <path class="linea-camino" d="M 18 88 Q 32 88, 44 86 Q 50 85, 52 84" stroke-dasharray="5,5" />
+            <path class="linea-camino" d="M 18 88 Q 32 87, 42 86 Q 47 85, 52 84" stroke-dasharray="5,5" />
             <!-- Dado -> Cajas -->
             <path class="linea-camino" d="M 52 84 Q 58 78, 64 72 Q 70 68, 72 65" stroke-dasharray="5,5" />
+            <!-- Cajas -> Bolsa -->
+            <path class="linea-camino" d="M 72 65 Q 60 60, 50 55 Q 42 52, 38 48" stroke-dasharray="5,5" />
+            <!-- Bolsa -> Ruleta -->
+            <path class="linea-camino" d="M 38 48 Q 45 42, 55 38 Q 67 34, 75 32" stroke-dasharray="5,5" />
+            <!-- Ruleta -> Tesoro -->
+            <path class="linea-camino" d="M 75 32 Q 68 25, 60 20 Q 55 17, 50 15" stroke-dasharray="5,5" />
+          </svg>
             <!-- Cajas -> Bolsa (bajando y hacia la izquierda) -->
             <path class="linea-camino" d="M 72 65 Q 60 60, 50 55 Q 42 52, 38 48" stroke-dasharray="5,5" />
             <!-- Bolsa -> Ruleta (subiendo hacia la derecha) -->
@@ -247,43 +253,116 @@
       <header class="cabecera-mision">
         <button class="btn btn-mini" id="btn-cajas-mapa">← Mapa</button>
         <h2>Misión 2: Cajas misteriosas</h2>
+        <!-- Contador de monedas compartido con misión 1 -->
+        <div class="contador-monedas" id="contador-monedas-cajas">
+          <img src="img/tesoro/cofre.png" alt="Cofre" class="icono-cofre-contador">
+          <span class="numero-monedas" id="numero-monedas-cajas">0</span>
+        </div>
       </header>
 
-      <p class="narracion">Observa las pistas (🟡 = moneda, ⚫ = piedra) y elige</p>
+      <!-- Explicación de probabilidad -->
+      <div class="cajas-info-prob" id="cajas-info-prob">
+        <button class="btn-info-prob" id="btn-info-prob" aria-label="Ver explicación de probabilidad">
+          <span class="icono-info">?</span> ¿Cómo funciona la probabilidad?
+        </button>
+        <div class="cajas-prob-texto oculto" id="cajas-prob-texto">
+          En cada intento puede salir una moneda o una piedra. Como existen dos resultados posibles con la misma posibilidad,
+          tienes un <strong>50 % de probabilidad</strong> de acertar y un <strong>50 % de probabilidad</strong> de fallar.
+        </div>
+      </div>
 
+      <!-- Banner decorativo -->
       <div id="imagenCajas" class="zona-imagen cajas-banner">
         <img src="img/cajas/cajas-banner.png" alt="Tres cajas misteriosas">
       </div>
 
+      <!-- Panel activo: caja seleccionada, oportunidad actual y predicción -->
+      <div class="cajas-panel-activo" id="cajas-panel-activo">
+
+        <!-- Indicador de caja y oportunidad -->
+        <div class="cajas-indicador" id="cajas-indicador">
+          <span class="cajas-caja-actual" id="cajas-caja-actual">Caja Azul</span>
+          <span class="cajas-oportunidad" id="cajas-oportunidad">Oportunidad 1 de 3</span>
+        </div>
+
+        <!-- Slots de progreso (3 espacios ocultos por caja) -->
+        <div class="cajas-slots" id="cajas-slots">
+          <div class="caja-slot" data-slot="0"></div>
+          <div class="caja-slot" data-slot="1"></div>
+          <div class="caja-slot" data-slot="2"></div>
+        </div>
+
+        <!-- Predicción: elegir Moneda o Piedra -->
+        <p class="cajas-prediccion-label">Escoge qué objeto crees que saldrá de la caja:</p>
+        <div class="cajas-opciones-prediccion" id="cajas-opciones-prediccion">
+          <button class="cajas-opcion-btn" id="cajas-opcion-moneda" data-opcion="moneda" type="button">
+            <img src="img/objetos/moneda-dorada.png" alt="Moneda">
+            <span>Moneda</span>
+          </button>
+          <button class="cajas-opcion-btn" id="cajas-opcion-piedra" data-opcion="piedra" type="button">
+            <img src="img/objetos/piedra-gris.png" alt="Piedra">
+            <span>Piedra</span>
+          </button>
+        </div>
+
+        <!-- Mensaje de fase repetición -->
+        <div class="cajas-aviso-repeticion oculto" id="cajas-aviso-repeticion">
+          Repetición: debes acertar para completar la caja. Esta oportunidad ya no suma puntos.
+        </div>
+
+        <!-- Resultado revelado -->
+        <div class="cajas-resultado-reveal oculto" id="cajas-resultado-reveal">
+          <div class="cajas-resultado-img" id="cajas-resultado-img"></div>
+          <p class="cajas-resultado-texto" id="cajas-resultado-texto"></p>
+        </div>
+
+        <!-- Botón abrir -->
+        <button class="btn btn-primario btn-grande" id="btn-abrir-caja" disabled>Abrir caja</button>
+      </div>
+
+      <!-- Las tres cajas visuales con su estado -->
       <div class="cajas-contenedor" id="cajas-contenedor">
-        <div class="caja-item" data-caja="azul" data-prob="0.875" data-img="img/cajas/caja-azul.png">
+        <div class="caja-item" data-caja="azul" data-img="img/cajas/caja-azul.png">
           <div class="caja-cuerpo">
             <img src="img/cajas/caja-azul.png" alt="Caja azul" class="caja-img">
           </div>
           <p class="caja-nombre">Caja Azul</p>
-          <div class="pista-visual">🟡🟡🟡🟡🟡🟡🟡⚫</div>
+          <p class="caja-progreso" id="progreso-azul">0 de 3 completadas</p>
         </div>
 
-        <div class="caja-item" data-caja="verde" data-prob="0.5" data-img="img/cajas/caja-bronce.png">
+        <div class="caja-item" data-caja="bronce" data-img="img/cajas/caja-bronce.png">
           <div class="caja-cuerpo">
             <img src="img/cajas/caja-bronce.png" alt="Caja bronce" class="caja-img">
           </div>
           <p class="caja-nombre">Caja Bronce</p>
-          <div class="pista-visual">🟡🟡🟡🟡⚫⚫⚫⚫</div>
+          <p class="caja-progreso" id="progreso-bronce">0 de 3 completadas</p>
         </div>
 
-        <div class="caja-item" data-caja="roja" data-prob="0.25" data-img="img/cajas/caja-hierro.png">
+        <div class="caja-item" data-caja="hierro" data-img="img/cajas/caja-hierro.png">
           <div class="caja-cuerpo">
             <img src="img/cajas/caja-hierro.png" alt="Caja hierro" class="caja-img">
           </div>
           <p class="caja-nombre">Caja Hierro</p>
-          <div class="pista-visual">🟡🟡⚫⚫⚫⚫⚫⚫</div>
+          <p class="caja-progreso" id="progreso-hierro">0 de 3 completadas</p>
         </div>
       </div>
 
-      <div class="resultado-caja" id="resultado-caja"></div>
-      <div class="registro-resultados" id="registro-cajas"></div>
-      <p class="mensaje-juego" id="mensaje-cajas">Abre las cajas que quieras explorar.</p>
+      <p class="mensaje-juego" id="mensaje-cajas">Predice el contenido y abre las cajas.</p>
+
+      <!-- Animación de moneda ganada (reutiliza el mismo estilo) -->
+      <div class="animacion-moneda oculto" id="animacion-moneda-cajas">
+        <img src="img/objetos/moneda-dorada.png" alt="Moneda ganada" class="moneda-ganada">
+        <p class="texto-moneda">¡+1 Moneda!</p>
+      </div>
+
+      <!-- Finalización: llave -->
+      <div class="cofre-final oculto" id="cajas-llave-final">
+        <div class="cofre-abierto-llave">
+          <img src="img/tesoro/cofre-abierto.png" alt="Cofre abierto">
+          <img src="img/objetos/llave-antigua.png" alt="Llave" class="llave-flotante">
+        </div>
+        <p class="texto-llave">¡Misión completada! Ganaste la llave para abrir el siguiente nivel.</p>
+      </div>
 
       <button class="btn btn-primario oculto" id="btn-cajas-continuar">Misión completada → Volver al mapa</button>
     </div>
@@ -333,24 +412,87 @@
       <header class="cabecera-mision">
         <button class="btn btn-mini" id="btn-ruleta-mapa">← Mapa</button>
         <h2>Misión 4: Ruleta de la suerte</h2>
+        <div class="contador-monedas" id="contador-monedas-ruleta">
+          <img src="img/tesoro/cofre.png" alt="Cofre" class="icono-cofre-contador">
+          <span class="numero-monedas" id="numero-monedas-ruleta">0</span>
+        </div>
       </header>
 
-      <p class="narracion">¡Gira y descubre tu premio!</p>
+      <p class="narracion" id="ruleta-narracion">¡El desafío final! Predice, gira y aprende sobre probabilidades.</p>
+      <p class="ruleta-contador-intentos" id="ruleta-contador-intentos">Intentos: 0/5</p>
 
+      <!-- Michi guía -->
+      <div class="ruleta-michi-panel" id="ruleta-michi-panel">
+        <img src="img/personajes/michi-caminando.png" alt="Michi" class="ruleta-michi-img">
+        <p class="ruleta-michi-mensaje" id="ruleta-michi-mensaje">Antes de girar la ruleta... ¿qué premio crees que aparecerá?</p>
+      </div>
+
+      <!-- Probabilidades visuales -->
+      <div class="ruleta-prob-panel" id="ruleta-prob-panel">
+        <h3 class="ruleta-prob-titulo">Probabilidades de cada premio</h3>
+        <p class="ruleta-prob-ayuda">Cada objeto tiene más o menos posibilidades según cuántos espacios ocupa en la ruleta.</p>
+        <div class="ruleta-prob-barras" id="ruleta-prob-barras"></div>
+        <div class="ruleta-espacios-visual" id="ruleta-espacios-visual" aria-label="Distribución de espacios en la ruleta"></div>
+      </div>
+
+      <!-- Predicción -->
+      <div class="ruleta-panel-prediccion" id="ruleta-panel-prediccion">
+        <h3 class="ruleta-prediccion-titulo">Predice el resultado</h3>
+        <div class="ruleta-opciones-prediccion" id="ruleta-opciones-prediccion"></div>
+      </div>
+
+      <!-- Ruleta -->
       <div id="imagenRuleta" class="zona-imagen ruleta-zona">
-        <div class="ruleta-contenedor">
-          <div class="ruleta-flecha">▼</div>
+        <div class="ruleta-contenedor" id="ruleta-contenedor">
+          <div class="ruleta-flecha" id="ruleta-flecha">▼</div>
           <div class="ruleta-disco" id="ruleta-disco">
             <img src="img/ruleta/ruleta-decorativa.png" alt="Ruleta de la suerte" class="ruleta-img">
+            <div class="ruleta-objetos">
+              <img src="img/objetos/moneda-dorada.png" alt="Moneda" class="obj-ruleta" style="top: 30%; left: 70%; transform: translate(-50%, -50%) rotate(45deg);">
+              <img src="img/objetos/llave-antigua.png" alt="Llave" class="obj-ruleta" style="top: 70%; left: 70%; transform: translate(-50%, -50%) rotate(135deg);">
+              <img src="img/objetos/pergamino-pista.png" alt="Pergamino" class="obj-ruleta" style="top: 70%; left: 30%; transform: translate(-50%, -50%) rotate(225deg);">
+              <img src="img/objetos/piedra-gris.png" alt="Piedra" class="obj-ruleta" style="top: 30%; left: 30%; transform: translate(-50%, -50%) rotate(315deg);">
+            </div>
           </div>
           <div class="ruleta-centro"></div>
         </div>
+        <p class="ruleta-espera oculto" id="ruleta-espera">La ruleta está girando...</p>
       </div>
 
-      <p class="mensaje-juego" id="mensaje-ruleta">¡Presiona girar!</p>
-      <div class="registro-ruleta" id="registro-ruleta"></div>
+      <!-- Resultado del intento -->
+      <div class="ruleta-resultado-panel oculto" id="ruleta-resultado-panel">
+        <h3 class="ruleta-resultado-titulo">Resultado de la ruleta</h3>
+        <div class="ruleta-resultado-grid">
+          <div class="ruleta-resultado-col">
+            <p class="ruleta-resultado-label">La ruleta eligió:</p>
+            <div class="ruleta-resultado-item" id="ruleta-resultado-real"></div>
+          </div>
+          <div class="ruleta-resultado-col">
+            <p class="ruleta-resultado-label">Tu predicción fue:</p>
+            <div class="ruleta-resultado-item" id="ruleta-resultado-prediccion"></div>
+          </div>
+        </div>
+        <p class="ruleta-comparacion" id="ruleta-comparacion"></p>
+        <p class="ruleta-puntos-ganados oculto" id="ruleta-puntos-ganados"></p>
+      </div>
 
-      <button class="btn btn-primario btn-grande" id="btn-girar-ruleta">Girar</button>
+      <!-- Resumen final -->
+      <div class="ruleta-resumen-final oculto" id="ruleta-resumen-final">
+        <h3 class="ruleta-resumen-titulo">¡Misión completada!</h3>
+        <p class="ruleta-resumen-aciertos" id="ruleta-resumen-aciertos"></p>
+        <div class="ruleta-resumen-resultados" id="ruleta-resumen-resultados"></div>
+        <p class="ruleta-resumen-educativo">La probabilidad nos ayuda a saber qué puede ocurrir, pero el azar puede cambiar en cada intento.</p>
+        <p class="ruleta-resumen-bonus oculto" id="ruleta-resumen-bonus"></p>
+        <p class="ruleta-premio-especial oculto" id="ruleta-premio-especial">Premio especial: Maestro de la Probabilidad</p>
+        <div class="ruleta-michi-celebracion oculto" id="ruleta-michi-celebracion">
+          <img src="img/personajes/michi-celebrando.png" alt="Michi celebrando">
+        </div>
+      </div>
+
+      <p class="mensaje-juego" id="mensaje-ruleta">Selecciona tu predicción para poder girar.</p>
+
+      <button class="btn btn-primario btn-grande" id="btn-girar-ruleta" disabled>Girar</button>
+      <button class="btn btn-primario btn-grande oculto" id="btn-ruleta-siguiente">Siguiente intento</button>
       <button class="btn btn-primario oculto" id="btn-ruleta-continuar">¡Al tesoro!</button>
     </div>
   </section>
